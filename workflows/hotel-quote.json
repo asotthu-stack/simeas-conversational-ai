@@ -1,0 +1,672 @@
+{
+  "id": "HT3QteC7mVfZy6Rh3",
+  "name": "hotel-quote",
+  "active": true,
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "simeas/hotel/quote",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "e2b2d003-0000-4000-8000-000000000003"
+    },
+    {
+      "id": "code_build_body",
+      "name": "Build request body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body || {};\nconst headers = $json.headers || {};\nconst canonical = { sessionId: body.sessionId, toolCallId: body.toolCallId, category: body.category, arrivalDate: body.arrivalDate, departureDate: body.departureDate, adults: body.adults, breakfast: body.breakfast, parking: body.parking };\nif (body.childrenAges !== undefined) canonical.childrenAges = body.childrenAges;\nif (body.accessible !== undefined) canonical.accessible = body.accessible;\nif (body.bookingId !== undefined) canonical.bookingId = body.bookingId;\nif (body.expectedVersion !== undefined) canonical.expectedVersion = body.expectedVersion;\nreturn [{\n  json: {\n    sessionId: canonical.sessionId ?? null,\n    toolCallId: canonical.toolCallId ?? null,\n    category: canonical.category ?? null,\n    arrivalDate: canonical.arrivalDate ?? null,\n    departureDate: canonical.departureDate ?? null,\n    adults: canonical.adults ?? null,\n    breakfast: canonical.breakfast ?? null,\n    parking: canonical.parking ?? null,\n    childrenAges: canonical.childrenAges ?? null,\n    accessible: canonical.accessible ?? null,\n    bookingId: canonical.bookingId ?? null,\n    expectedVersion: canonical.expectedVersion ?? null,\n    bodyString: JSON.stringify(canonical),\n    signatureHeader: headers['x-simeas-signature'] || ''\n  }\n}];"
+      }
+    },
+    {
+      "id": "crypto_sign_body",
+      "name": "Sign request body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "if_sig_valid",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_sig_valid-cond",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "={{ $json.signatureHeader }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "respond_401",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        940
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "code_step1_events",
+      "name": "Build step1 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 0, timestamp: now, status: 'requested', display: { schritt: 'Anfrage geprüft' } });\n}\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 1, timestamp: now, status: 'running', display: { schritt: 'Anfrage geprüft' } });\n}\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 2, timestamp: now, status: 'succeeded', display: { schritt: 'Anfrage geprüft' } });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step1_events",
+      "name": "Sign step1 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step1_events",
+      "name": "Post step1 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_build_call",
+      "name": "Build internal call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build request body').first().json;\nconst payload = {\n  sessionId: ctx.sessionId,\n  category: ctx.category,\n  arrivalDate: ctx.arrivalDate,\n  departureDate: ctx.departureDate,\n  adults: ctx.adults,\n  breakfast: Boolean(ctx.breakfast),\n  parking: Boolean(ctx.parking),\n  childrenAges: ctx.childrenAges || undefined,\n  accessible: ctx.accessible === null ? undefined : ctx.accessible,\n  bookingId: ctx.bookingId || undefined,\n  expectedVersion: ctx.expectedVersion === null ? undefined : ctx.expectedVersion,\n};\nreturn [{ json: { ...payload, bodyString: JSON.stringify(payload) } }];"
+      }
+    },
+    {
+      "id": "crypto_call",
+      "name": "Sign internal call",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_call",
+      "name": "Call quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/hotel/quote' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_failed",
+      "name": "Build hotel_quote_create failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:hotel_quote_create:failed:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'hotel_quote_create',\n  attempt: 1,\n  sequence: 3,\n  timestamp: now,\n  status: 'failed',\n  display: { schritt: 'Angebot erstellt', grund: 'db_error' }\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_failed",
+      "name": "Sign hotel_quote_create failed",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_failed",
+      "name": "Post hotel_quote_create failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "respond_500",
+      "name": "Respond 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2700,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "code_step2_events",
+      "name": "Build step2 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:hotel_quote_create:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'hotel_quote_create', attempt: 1, sequence: 3, timestamp: now, status: 'requested', display: { schritt: 'Angebot erstellt' } });\n}\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:hotel_quote_create:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'hotel_quote_create', attempt: 1, sequence: 4, timestamp: now, status: 'running', display: { schritt: 'Angebot erstellt' } });\n}\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:hotel_quote_create:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'hotel_quote_create', attempt: 1, sequence: 5, timestamp: now, status: 'succeeded', display: (function () { const r = $('Call quote').first().json; const omitEmpty = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined)); return omitEmpty({ schritt: 'Angebot erstellt', erfolgreich: Boolean(r.ok), grund: r.error || null }); })() });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step2_events",
+      "name": "Sign step2 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step2_events",
+      "name": "Post step2 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_build_response",
+      "name": "Build response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: $('Call quote').first().json }];"
+      }
+    },
+    {
+      "id": "if_not_found",
+      "name": "Unknown booking?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2900,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_not_found-cond",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "unknown_booking",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "respond_200",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        60
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "respond_404",
+      "name": "Respond 404",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        220
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 404
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build request body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request body": {
+      "main": [
+        [
+          {
+            "node": "Sign request body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign request body": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Build step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step1 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step1 events": {
+      "main": [
+        [
+          {
+            "node": "Post step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step1 events": {
+      "main": [
+        [
+          {
+            "node": "Build internal call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build internal call": {
+      "main": [
+        [
+          {
+            "node": "Sign internal call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign internal call": {
+      "main": [
+        [
+          {
+            "node": "Call quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build hotel_quote_create failed": {
+      "main": [
+        [
+          {
+            "node": "Sign hotel_quote_create failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign hotel_quote_create failed": {
+      "main": [
+        [
+          {
+            "node": "Post hotel_quote_create failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post hotel_quote_create failed": {
+      "main": [
+        [
+          {
+            "node": "Respond 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call quote": {
+      "main": [
+        [
+          {
+            "node": "Build step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build hotel_quote_create failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step2 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step2 events": {
+      "main": [
+        [
+          {
+            "node": "Post step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step2 events": {
+      "main": [
+        [
+          {
+            "node": "Build response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build response": {
+      "main": [
+        [
+          {
+            "node": "Unknown booking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unknown booking?": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 404",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

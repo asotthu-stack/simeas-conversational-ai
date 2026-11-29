@@ -1,0 +1,62 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.highlighted {
+  border-color: var(--color-accent);
+  box-shadow: var(--glow-accent);
+}
+
+.flash {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface-2));
+  transition: background-color var(--transition-medium);
+}
+
+.highlightNote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.highlightNote p {
+  color: var(--color-text-2);
+}
+
+.image {
+  align-self: center;
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 600px) {
+  .image {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+.name {
+  margin: 0;
+}
+
+.description {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+  flex: 1;
+}
+
+.price {
+  font-weight: 700;
+  font-family: var(--font-heading);
+}
+
+.restockNote {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}

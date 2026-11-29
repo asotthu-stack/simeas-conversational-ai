@@ -1,0 +1,96 @@
+{
+  "_hinweis": "Vertragsdokument für den Projektmanager (Auftrag E8-03 §7): kein verifizierter ElevenLabs-API-Exportkörper (analog E5-01: die Shop-Werkzeuge wurden manuell im ElevenLabs-Dashboard angelegt, kein JSON-Import geprüft) - jedes Feld entspricht exakt dem Backend-Vertrag (packages/shared/src/service.ts, Zod-Schemas), damit die fünf Werkzeuge im Dashboard vollständig und ohne Rückfrage angelegt werden können. `session_token` ist in jedem Werkzeug die dynamische Variable, die die Weboberfläche beim Sitzungsstart über `dynamicVariables: { session_token }` setzt (Auftrag E4-02, siehe Docs/Etappen/E4-02-Web-Anbindung.md) - im ElevenLabs-Dashboard als Platzhalter {{session_token}} im Anfragekörper eintragen, genau wie bei den bestehenden Shop-Werkzeugen.",
+  "tools": [
+    {
+      "name": "service_get_context",
+      "description": "Liest den Kundenkontext (Rolle, Objekt, bestehende Serviceaufträge und Fälle) der in dieser Sitzung gewählten Testrolle. Keine frei wählbare Kunden- oder Auftrags-ID als Eingabe - der Kontext kommt ausschließlich aus der Sitzung. Immer als erstes Werkzeug im Gespräch aufrufen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/support/service_get_context",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" }
+        }
+      }
+    },
+    {
+      "name": "service_search_knowledge",
+      "description": "Durchsucht die freigegebene Wissensbasis (Preise, Fristen, enthaltene Leistungen, Zugang, Grenzen) nach einer Frage oder einem Thema und liefert Dokument-ID, Version, Titel und einen kurzen Auszug. Für Live-Daten (Termine, Aufträge, Anspruch) NICHT verwenden - dafür die anderen vier Werkzeuge.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/support/service_search_knowledge",
+      "responseTimeoutSecs": 15,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "query"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "query": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Frage oder Thema in eigenen Worten, z. B. 'Umbuchungsfrist' oder 'ist Fensterreinigung im Büropaket enthalten'." }
+        }
+      }
+    },
+    {
+      "name": "service_find_slots",
+      "description": "Sucht höchstens drei freie Termine, gestreut über verschiedene Tage/Tageszeiten statt drei benachbarter Halbstunden: entweder für eine Leistungsart (neuer Auftrag/kostenlose Nachbesserung) oder für die Umbuchung eines bestehenden Auftrags (dann orderRef statt serviceKind angeben - die Leistungsart kommt dann verbindlich aus dem Auftrag). Eine Suchantwort ist noch keine Reservierung. Bei explizitem Tageszeitwunsch timeOfDay setzen; findet die Antwort dafür nichts, liefert sie found:false mit alternatives der jeweils anderen Tageszeit als Ausweich.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/support/service_find_slots",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token"],
+        "description": "Mindestens eines von serviceKind oder orderRef angeben.",
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "serviceKind": { "type": "string", "enum": ["office", "stairwell", "windows"], "description": "Leistungsart für einen neuen Auftrag oder eine Nachbesserung. Entfällt, wenn orderRef gesetzt ist." },
+          "orderRef": { "type": "string", "description": "Kennung eines bestehenden Auftrags dieser Rolle für eine Umbuchung, z. B. 'SV-O101'." },
+          "earliestDate": { "type": "string", "description": "Frühestes gewünschtes Datum, Format YYYY-MM-DD, lokale Zeit Europe/Budapest. Ohne Angabe wird ab dem nächsten Tag gesucht." },
+          "timeOfDay": { "type": "string", "enum": ["morning", "afternoon"], "description": "Gewünschte Tageszeit: morning = Beginn vor 12:00, afternoon = Beginn ab 12:00 (lokale Zeit Europe/Budapest). Ohne Angabe werden beide Tageszeiten vorgeschlagen." },
+          "latestDate": { "type": "string", "description": "Spätestes gewünschtes Datum, Format YYYY-MM-DD, lokale Zeit Europe/Budapest. Ohne Angabe: earliestDate + 6 Tage." }
+        }
+      }
+    },
+    {
+      "name": "service_commit_appointment",
+      "description": "Bucht einen zuvor mit service_find_slots gefundenen Slot verbindlich - legt je nach Angaben einen neuen Auftrag an, bucht einen bestehenden Auftrag um, oder bucht (mit caseId) den kostenlosen Nachbesserungstermin eines berechtigten Falls. Nur aufrufen, nachdem der Besucher Datum (mit Wochentag), Uhrzeit und Preis bzw. Kostenfreiheit ausdrücklich bestätigt hat.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/support/service_commit_appointment",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "action", "slotId", "summary"],
+        "description": "reschedule benötigt zusätzlich orderRef und expectedVersion. Eine Buchung ohne orderRef und ohne caseId legt einen neuen Auftrag an (serviceKind dann erforderlich).",
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "action": { "type": "string", "enum": ["create", "reschedule"], "description": "'create' für einen neuen oder noch offenen Auftrag bzw. eine Nachbesserung, 'reschedule' für die Umbuchung eines bereits bestätigten Auftrags." },
+          "slotId": { "type": "string", "description": "slotId aus dem gewählten Ergebnis von service_find_slots, unverändert übernehmen." },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 500, "description": "Kurze, dem Besucher laut vorgelesene Zusammenfassung der bestätigten Änderung." },
+          "orderRef": { "type": "string", "description": "Bestehende Auftragskennung. Bei action=reschedule erforderlich; bei action=create optional (bucht dann einen bereits offenen Auftrag)." },
+          "expectedVersion": { "type": "integer", "description": "Version des zuletzt gelesenen Termins (appointment.version aus service_get_context/service_find_slots-Kontext). Bei action=reschedule erforderlich." },
+          "serviceKind": { "type": "string", "enum": ["office", "stairwell", "windows"], "description": "Erforderlich für einen komplett neuen Auftrag (kein orderRef, kein caseId)." },
+          "caseId": { "type": "string", "description": "caseId aus einer vorherigen service_open_case-Antwort - bucht den kostenlosen Nachbesserungstermin dieses Falls statt einen neuen Auftrag." }
+        }
+      }
+    },
+    {
+      "name": "service_open_case",
+      "description": "Nimmt eine Reklamation zu einem bestehenden, als erledigt gespeicherten Auftrag auf (prüft automatisch den Anspruch auf eine einmalige kostenlose Nachbesserung) oder eine allgemeine Rückrufanfrage. Nur aufrufen, nachdem der Besucher der Anlage des Vorgangs ausdrücklich zugestimmt hat.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/support/service_open_case",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "kind", "description", "consent"],
+        "description": "orderRef ist bei kind=complaint erforderlich.",
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "kind": { "type": "string", "enum": ["complaint", "callback"], "description": "'complaint' für eine Reklamation zu einem konkreten Auftrag, 'callback' für eine allgemeine Rückrufanfrage." },
+          "orderRef": { "type": "string", "description": "Betroffene Auftragskennung. Bei kind=complaint erforderlich." },
+          "description": { "type": "string", "minLength": 1, "maxLength": 1000, "description": "Beschreibung des Anliegens in eigenen Worten des Besuchers." },
+          "consent": { "type": "boolean", "enum": [true], "description": "Muss true sein - nur nach ausdrücklicher Zustimmung des Besuchers aufrufen." },
+          "customerMood": { "type": "string", "enum": ["ruhig", "veraergert", "sehr_veraergert"], "description": "Optional (Auftrag E8-12 §6): deine Einschätzung der Besucherstimmung, beeinflusst die serverseitig berechnete Priorität. Ohne Angabe bleibt die Priorität normal." }
+        }
+      }
+    }
+  ]
+}

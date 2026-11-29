@@ -1,0 +1,606 @@
+{
+  "id": "YQDsqaiw0IW49ONm",
+  "name": "shop-notify-restock",
+  "active": true,
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "simeas/shop/notify-restock",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "3c7d8e9f-1a2b-4c3d-9e0f-1a2b3c4d5e6f"
+    },
+    {
+      "id": "code_build_body",
+      "name": "Build restock body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body || {};\nconst headers = $json.headers || {};\nconst canonical = { sessionId: body.sessionId, toolCallId: body.toolCallId, sku: body.sku, quantity: body.quantity, channel: body.channel };\nif (body.idempotencyKey !== undefined) canonical.idempotencyKey = body.idempotencyKey;\nreturn [{\n  json: {\n    sessionId: canonical.sessionId,\n    toolCallId: canonical.toolCallId,\n    sku: canonical.sku,\n    quantity: canonical.quantity,\n    channel: canonical.channel,\n    idempotencyKey: canonical.idempotencyKey ?? null,\n    bodyString: JSON.stringify(canonical),\n    signatureHeader: headers['x-simeas-signature'] || ''\n  }\n}];"
+      }
+    },
+    {
+      "id": "crypto_sign_body",
+      "name": "Sign restock body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "if_sig_valid",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_sig_valid-cond",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "={{ $json.signatureHeader }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "respond_401",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        940
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": false, \"error\": \"unauthorized\", \"message\": \"Signatur ungültig\" } }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "code_step1_events",
+      "name": "Build step1 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build restock body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 0, timestamp: now, status: 'requested', display: { schritt: 'Anfrage geprüft' } });\n}\n{\nconst ctx = $('Build restock body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 1, timestamp: now, status: 'running', display: { schritt: 'Anfrage geprüft' } });\n}\n{\nconst ctx = $('Build restock body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 2, timestamp: now, status: 'succeeded', display: { schritt: 'Anfrage geprüft' } });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step1_events",
+      "name": "Sign step1 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step1_events",
+      "name": "Post step1 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "code_build_call",
+      "name": "Build internal call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build restock body').first().json;\nconst payload = {\n  operationId: ctx.idempotencyKey || ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  sku: ctx.sku,\n  quantity: ctx.quantity,\n  channel: ctx.channel\n};\nreturn [{ json: { ...payload, bodyString: JSON.stringify(payload) } }];"
+      }
+    },
+    {
+      "id": "crypto_call",
+      "name": "Sign internal call",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_call_restock",
+      "name": "Call restock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/shop/notify-restock' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "code_failed",
+      "name": "Build shop_restock_notify failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build restock body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:shop_restock_notify:failed:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'shop_restock_notify',\n  attempt: 1,\n  sequence: 3,\n  timestamp: now,\n  status: 'failed',\n  display: { schritt: 'Benachrichtigung vorgemerkt', grund: 'db_error' }\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_failed",
+      "name": "Sign shop_restock_notify failed",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_failed",
+      "name": "Post shop_restock_notify failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "respond_500",
+      "name": "Respond 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2700,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"message\": \"interner Fehler\" } }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "code_step2_events",
+      "name": "Build step2 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build restock body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:shop_restock_notify:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'shop_restock_notify', attempt: 1, sequence: 3, timestamp: now, status: 'requested', display: { schritt: 'Benachrichtigung vorgemerkt' } });\n}\n{\nconst ctx = $('Build restock body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:shop_restock_notify:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'shop_restock_notify', attempt: 1, sequence: 4, timestamp: now, status: 'running', display: { schritt: 'Benachrichtigung vorgemerkt' } });\n}\n{\nconst ctx = $('Build restock body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:shop_restock_notify:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'shop_restock_notify', attempt: 1, sequence: 5, timestamp: now, status: 'succeeded', display: (function () { const r = $('Call restock').first().json; const omitEmpty = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined)); return omitEmpty({ schritt: 'Benachrichtigung vorgemerkt', kennung: r.notificationRef || null, termin: r.expectedAt || null }); })() });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step2_events",
+      "name": "Sign step2 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step2_events",
+      "name": "Post step2 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "code_build_response",
+      "name": "Build response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: $('Call restock').first().json }];"
+      }
+    },
+    {
+      "id": "respond_200",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2900,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build restock body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build restock body": {
+      "main": [
+        [
+          {
+            "node": "Sign restock body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign restock body": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Build step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step1 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step1 events": {
+      "main": [
+        [
+          {
+            "node": "Post step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step1 events": {
+      "main": [
+        [
+          {
+            "node": "Build internal call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build internal call": {
+      "main": [
+        [
+          {
+            "node": "Sign internal call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign internal call": {
+      "main": [
+        [
+          {
+            "node": "Call restock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call restock": {
+      "main": [
+        [
+          {
+            "node": "Build step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build shop_restock_notify failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step2 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step2 events": {
+      "main": [
+        [
+          {
+            "node": "Post step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step2 events": {
+      "main": [
+        [
+          {
+            "node": "Build response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build response": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build shop_restock_notify failed": {
+      "main": [
+        [
+          {
+            "node": "Sign shop_restock_notify failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign shop_restock_notify failed": {
+      "main": [
+        [
+          {
+            "node": "Post shop_restock_notify failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post shop_restock_notify failed": {
+      "main": [
+        [
+          {
+            "node": "Respond 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

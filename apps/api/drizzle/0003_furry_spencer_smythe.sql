@@ -1,0 +1,1 @@
+ALTER TABLE "session_events" ADD COLUMN "source_sequence" integer DEFAULT 0 NOT NULL;

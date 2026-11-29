@@ -1,0 +1,1064 @@
+{
+  "id": "B2vR6yGq8WmH5Tx4",
+  "name": "shop-payment",
+  "active": true,
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "simeas/shop/payment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "53f75415-fb62-4a05-8e8f-f5aa468bea75"
+    },
+    {
+      "id": "code_build_payment_body",
+      "name": "Build payment body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body || {};\nconst headers = $json.headers || {};\nconst canonical = { sessionId: body.sessionId, toolCallId: body.toolCallId, operationId: body.operationId, orderId: body.orderId, orderVersion: body.orderVersion, amountCents: body.amountCents, currency: body.currency };\nreturn [{\n  json: {\n    sessionId: canonical.sessionId,\n    toolCallId: canonical.toolCallId,\n    operationId: canonical.operationId,\n    orderId: canonical.orderId,\n    orderVersion: canonical.orderVersion,\n    amountCents: canonical.amountCents,\n    currency: canonical.currency,\n    bodyString: JSON.stringify(canonical),\n    signatureHeader: headers['x-simeas-signature'] || ''\n  }\n}];"
+      }
+    },
+    {
+      "id": "crypto_sign_payment",
+      "name": "Sign payment body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "if_sig_valid",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_sig_valid-cond",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "={{ $json.signatureHeader }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "respond_401",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        1400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": false, \"error\": \"unauthorized\", \"message\": \"Signatur ungültig\" } }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "code_build_settle_call",
+      "name": "Build settle call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build payment body').first().json;\nconst payload = { operationId: ctx.operationId, sessionId: ctx.sessionId, orderId: ctx.orderId, orderVersion: ctx.orderVersion, amountCents: ctx.amountCents, currency: ctx.currency };\nreturn [{ json: { ...payload, bodyString: JSON.stringify(payload) } }];"
+      }
+    },
+    {
+      "id": "crypto_sign_settle_call",
+      "name": "Sign settle call",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        2900,
+        400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_call_settle",
+      "name": "Call order settle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3100,
+        400
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/shop/order/settle' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_parse_settle_result",
+      "name": "Parse settle result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $input.first().json;\nreturn [{ json: { ok: raw.ok, okFlag: raw.ok ? 'yes' : 'no', order: raw.order === undefined ? null : raw.order, error: raw.error === undefined ? null : raw.error } }];"
+      }
+    },
+    {
+      "id": "code_failed_ordercheck",
+      "name": "Build order_check failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        1400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:order_check:failed:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'order_check',\n  attempt: 1,\n  sequence: 3,\n  timestamp: now,\n  status: 'failed',\n  display: {\"schritt\":\"Auftrag geprüft\",\"grund\":\"db_error\"}\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_failed_ordercheck",
+      "name": "Sign order_check failed",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3500,
+        1400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_failed_ordercheck",
+      "name": "Post order_check failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3700,
+        1400
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "respond_500",
+      "name": "Respond 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        3500,
+        1400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": false, \"error\": \"payment_unavailable\" } }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "if_settle_ok",
+      "name": "Settle ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5300,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_settle_ok-cond",
+              "leftValue": "={{ $('Parse settle result').first().json.okFlag }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "code_build_response",
+      "name": "Build response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9100,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: $('Call order settle').first().json }];"
+      }
+    },
+    {
+      "id": "code_skip_stock_settle",
+      "name": "Build stock_settle skipped",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5500,
+        650
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:stock_settle:skipped:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'stock_settle',\n  attempt: 1,\n  sequence: 6,\n  timestamp: now,\n  status: 'skipped',\n  display: (function () {\nconst parsed = $('Parse settle result').first().json;\nreturn { grund: parsed.error };\n})()\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_skip_stock_settle",
+      "name": "Sign stock_settle skipped",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        5700,
+        650
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_skip_stock_settle",
+      "name": "Post stock_settle skipped",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5900,
+        650
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_skip_order_complete",
+      "name": "Build order_complete skipped",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5700,
+        650
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:order_complete:skipped:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'order_complete',\n  attempt: 1,\n  sequence: 7,\n  timestamp: now,\n  status: 'skipped',\n  display: (function () {\nconst parsed = $('Parse settle result').first().json;\nreturn { grund: parsed.error };\n})()\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_skip_order_complete",
+      "name": "Sign order_complete skipped",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        5900,
+        650
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_skip_order_complete",
+      "name": "Post order_complete skipped",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6100,
+        650
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "respond_200",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        9300,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "code_step1_events",
+      "name": "Build step1 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:payment_received:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'payment_received', attempt: 1, sequence: 0, timestamp: now, status: 'requested', display: {\"schritt\":\"Demo-Zahlung eingegangen\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:payment_received:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'payment_received', attempt: 1, sequence: 1, timestamp: now, status: 'running', display: {\"schritt\":\"Demo-Zahlung eingegangen\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:payment_received:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'payment_received', attempt: 1, sequence: 2, timestamp: now, status: 'succeeded', display: {\"schritt\":\"Demo-Zahlung eingegangen\"} });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step1_events",
+      "name": "Sign step1 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step1_events",
+      "name": "Post step1 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_step2_events",
+      "name": "Build step2 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3500,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_check:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_check', attempt: 1, sequence: 3, timestamp: now, status: 'requested', display: {\"schritt\":\"Auftrag geprüft\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_check:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_check', attempt: 1, sequence: 4, timestamp: now, status: 'running', display: {\"schritt\":\"Auftrag geprüft\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_check:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_check', attempt: 1, sequence: 5, timestamp: now, status: 'succeeded', display: (function () {\nconst parsed = $('Parse settle result').first().json;\nreturn { schritt: 'Auftrag geprüft', ergebnis: parsed.ok ? 'ok' : parsed.error };\n})() });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step2_events",
+      "name": "Sign step2 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3700,
+        400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step2_events",
+      "name": "Post step2 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3900,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_step3_events",
+      "name": "Build step3 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5500,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:stock_settle:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'stock_settle', attempt: 1, sequence: 6, timestamp: now, status: 'requested', display: {\"schritt\":\"Bestand verbucht\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:stock_settle:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'stock_settle', attempt: 1, sequence: 7, timestamp: now, status: 'running', display: {\"schritt\":\"Bestand verbucht\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:stock_settle:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'stock_settle', attempt: 1, sequence: 8, timestamp: now, status: 'succeeded', display: {\"schritt\":\"Bestand verbucht\"} });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step3_events",
+      "name": "Sign step3 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        5700,
+        250
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step3_events",
+      "name": "Post step3 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5900,
+        250
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_step4_events",
+      "name": "Build step4 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7300,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_complete:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_complete', attempt: 1, sequence: 9, timestamp: now, status: 'requested', display: {\"schritt\":\"Auftrag abgeschlossen\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_complete:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_complete', attempt: 1, sequence: 10, timestamp: now, status: 'running', display: {\"schritt\":\"Auftrag abgeschlossen\"} });\n}\n{\nconst ctx = $('Build payment body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_complete:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_complete', attempt: 1, sequence: 11, timestamp: now, status: 'succeeded', display: (function () {\nconst order = $('Parse settle result').first().json.order;\nreturn { schritt: 'Auftrag abgeschlossen', auftrag: order.id, bezahlt_am: order.paidAt };\n})() });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step4_events",
+      "name": "Sign step4 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        7500,
+        250
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step4_events",
+      "name": "Post step4 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7700,
+        250
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build payment body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build payment body": {
+      "main": [
+        [
+          {
+            "node": "Sign payment body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign payment body": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Build step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build settle call": {
+      "main": [
+        [
+          {
+            "node": "Sign settle call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign settle call": {
+      "main": [
+        [
+          {
+            "node": "Call order settle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step1 events": {
+      "main": [
+        [
+          {
+            "node": "Build settle call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call order settle": {
+      "main": [
+        [
+          {
+            "node": "Parse settle result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build order_check failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build order_check failed": {
+      "main": [
+        [
+          {
+            "node": "Sign order_check failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign order_check failed": {
+      "main": [
+        [
+          {
+            "node": "Post order_check failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post order_check failed": {
+      "main": [
+        [
+          {
+            "node": "Respond 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse settle result": {
+      "main": [
+        [
+          {
+            "node": "Build step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step2 events": {
+      "main": [
+        [
+          {
+            "node": "Settle ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settle ok?": {
+      "main": [
+        [
+          {
+            "node": "Build step3 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build stock_settle skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step3 events": {
+      "main": [
+        [
+          {
+            "node": "Build step4 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step4 events": {
+      "main": [
+        [
+          {
+            "node": "Build response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build stock_settle skipped": {
+      "main": [
+        [
+          {
+            "node": "Sign stock_settle skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign stock_settle skipped": {
+      "main": [
+        [
+          {
+            "node": "Post stock_settle skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build order_complete skipped": {
+      "main": [
+        [
+          {
+            "node": "Sign order_complete skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign order_complete skipped": {
+      "main": [
+        [
+          {
+            "node": "Post order_complete skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post stock_settle skipped": {
+      "main": [
+        [
+          {
+            "node": "Build order_complete skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post order_complete skipped": {
+      "main": [
+        [
+          {
+            "node": "Build response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build response": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step1 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step1 events": {
+      "main": [
+        [
+          {
+            "node": "Post step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step2 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step2 events": {
+      "main": [
+        [
+          {
+            "node": "Post step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step3 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step3 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step3 events": {
+      "main": [
+        [
+          {
+            "node": "Post step3 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step4 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step4 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step4 events": {
+      "main": [
+        [
+          {
+            "node": "Post step4 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

@@ -1,0 +1,28 @@
+.ribbon {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.waveBack,
+.waveFront {
+  transform-origin: center;
+  animation: drift 9s ease-in-out infinite;
+}
+
+.waveFront {
+  animation-duration: 7s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes drift {
+  0% {
+    transform: translateX(-2%);
+  }
+  50% {
+    transform: translateX(2%);
+  }
+  100% {
+    transform: translateX(-2%);
+  }
+}

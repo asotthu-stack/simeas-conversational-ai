@@ -1,0 +1,146 @@
+.page {
+  padding-block: var(--space-7) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.intro {
+  color: var(--color-text-2);
+  max-width: 46rem;
+}
+
+.section h2 {
+  margin-bottom: var(--space-4);
+}
+
+.scenarioGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.ticketCard {
+  max-width: 32rem;
+}
+
+.ticketPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ticketNotice {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  border: 1px dashed var(--color-border);
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.statusMessage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.statusMessage p {
+  color: var(--color-text-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field label {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.field input {
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.field input:disabled {
+  opacity: 0.5;
+}
+
+.codeInput {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+.privacyNote {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.statusText {
+  color: var(--color-text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .scenarioGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Auftrag E15-11 (B-24), wie Startseite E15-07d: fünf Karten - 2 + 2 + 1, die letzte mittig. */
+  .scenarioGridFive {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .scenarioGridFive > * {
+    grid-column: span 2;
+  }
+
+  .scenarioGridFive > :last-child:nth-child(odd) {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (min-width: 1200px) {
+  .scenarioGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Fünf Karten - 3 + 2, die zweite Zeile mittig. */
+  .scenarioGridFive {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .scenarioGridFive > :last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+
+  .scenarioGridFive > :nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1789838446254,
+      "tag": "0000_abnormal_ezekiel_stane",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789887047520,
+      "tag": "0001_melodic_skrulls",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789887052203,
+      "tag": "0002_grant_n8n_readonly",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1789890369677,
+      "tag": "0003_furry_spencer_smythe",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789900386329,
+      "tag": "0004_slow_bloodstrike",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1789902493653,
+      "tag": "0005_shop_backend",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789902505180,
+      "tag": "0006_grant_n8n_shop_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790022508637,
+      "tag": "0007_oval_lake",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790029347777,
+      "tag": "0008_confused_vivisector",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790096704526,
+      "tag": "0009_known_naoko",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790146288681,
+      "tag": "0010_admin_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790159856169,
+      "tag": "0011_thick_human_robot",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1790186450731,
+      "tag": "0012_mean_madame_hydra",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790194633031,
+      "tag": "0013_elevenlabs_call_reports_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790197978142,
+      "tag": "0014_config_versions_field_allowlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1790340564988,
+      "tag": "0015_lethal_yellow_claw",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790357661188,
+      "tag": "0016_typical_overlord",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790419600987,
+      "tag": "0017_abnormal_triton",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1790444808447,
+      "tag": "0018_dear_romulus",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1790504683052,
+      "tag": "0019_e8_10_service_tech_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1790508516799,
+      "tag": "0020_testticket_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1790525416766,
+      "tag": "0021_e8_12_shop_complaints_restock_priority",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1790617667218,
+      "tag": "0022_e8_14_session_client_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1790618298059,
+      "tag": "0023_e8_14_session_reconnect",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1790619553495,
+      "tag": "0024_e8_14_call_report_billed",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1790699245254,
+      "tag": "0025_e9_01_ticket_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1790700049673,
+      "tag": "0026_e9_01_step_log_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1790965621003,
+      "tag": "0027_e9_04_application_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1790972164355,
+      "tag": "0028_e9_04c_ticket_redeem_failures",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1790980738962,
+      "tag": "0029_e10_02a_session_ticket_language",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1791918462349,
+      "tag": "0030_e15_01_emotive",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-8);
+}
+
+.section h3 {
+  margin-top: var(--space-4);
+}
+
+.section h4 {
+  margin-top: var(--space-2);
+}
+
+.section p,
+.section li {
+  color: var(--color-text-2);
+}
+
+.section ul,
+.section ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+}

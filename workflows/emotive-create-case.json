@@ -1,0 +1,606 @@
+{
+  "id": "EM4CseD6nGaWq7S3",
+  "name": "emotive-create-case",
+  "active": true,
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "simeas/emotive/create-case",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "e15e0000-0000-4000-8000-000000000004"
+    },
+    {
+      "id": "code_build_body",
+      "name": "Build request body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body || {};\nconst headers = $json.headers || {};\nconst canonical = { sessionId: body.sessionId, toolCallId: body.toolCallId, kind: body.kind, summary: body.summary };\nif (body.idempotencyKey !== undefined) canonical.idempotencyKey = body.idempotencyKey;\nreturn [{\n  json: {\n    sessionId: canonical.sessionId ?? null,\n    toolCallId: canonical.toolCallId ?? null,\n    kind: canonical.kind ?? null,\n    summary: canonical.summary ?? null,\n    idempotencyKey: canonical.idempotencyKey ?? null,\n    bodyString: JSON.stringify(canonical),\n    signatureHeader: headers['x-simeas-signature'] || ''\n  }\n}];"
+      }
+    },
+    {
+      "id": "crypto_sign_body",
+      "name": "Sign request body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "if_sig_valid",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_sig_valid-cond",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "={{ $json.signatureHeader }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "respond_401",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        940
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": false, \"error\": \"unauthorized\", \"message\": \"Signatur ungültig\" } }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "code_step1_events",
+      "name": "Build step1 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 0, timestamp: now, status: 'requested', display: { schritt: 'Anfrage geprüft' } });\n}\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 1, timestamp: now, status: 'running', display: { schritt: 'Anfrage geprüft' } });\n}\n{\nconst ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:request_check:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'request_check', attempt: 1, sequence: 2, timestamp: now, status: 'succeeded', display: { schritt: 'Anfrage geprüft' } });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step1_events",
+      "name": "Sign step1 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step1_events",
+      "name": "Post step1 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_build_call",
+      "name": "Build internal call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build request body').first().json;\nconst payload = {\n  operationId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  kind: ctx.kind,\n  summary: ctx.summary,\n  idempotencyKey: ctx.idempotencyKey || undefined,\n};\nreturn [{ json: { ...payload, bodyString: JSON.stringify(payload) } }];"
+      }
+    },
+    {
+      "id": "crypto_call",
+      "name": "Sign internal call",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_call",
+      "name": "Call create case",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        120
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/emotive/create-case' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_failed",
+      "name": "Build emotive_case failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build request body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:emotive_case:failed:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'emotive_case',\n  attempt: 1,\n  sequence: 3,\n  timestamp: now,\n  status: 'failed',\n  display: { schritt: 'Vorgang angelegt', grund: 'internal_error' }\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_failed",
+      "name": "Sign emotive_case failed",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_failed",
+      "name": "Post emotive_case failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "respond_500",
+      "name": "Respond 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2700,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"message\": \"interner Fehler\" } }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "code_step2_events",
+      "name": "Build step2 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\nconst ctx = $('Build request body').first().json;\nconst r = $('Call create case').first().json;\nconst omitEmpty = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));\nconst ok = r.ok === true;\nconst reason = ok ? null : (typeof r.error === 'string' ? r.error : 'internal_error');\nconst final = ok ? 'succeeded' : 'failed';\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nevents.push({ eventId: `${ctx.toolCallId}:emotive_case:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'emotive_case', attempt: 1, timestamp: now, sequence: 3, status: 'requested', display: { schritt: 'Vorgang angelegt' } });\nevents.push({ eventId: `${ctx.toolCallId}:emotive_case:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'emotive_case', attempt: 1, timestamp: now, sequence: 4, status: 'running', display: { schritt: 'Vorgang angelegt' } });\nevents.push({ eventId: `${ctx.toolCallId}:emotive_case:${final}:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'emotive_case', attempt: 1, timestamp: now, sequence: 5, status: final, display: omitEmpty({ schritt: 'Vorgang angelegt', vorgangsnummer: ok ? r.caseNo : null, art: ok ? r.kind : null, grund: reason }) });\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step2_events",
+      "name": "Sign step2 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        120
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step2_events",
+      "name": "Post step2 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_build_response",
+      "name": "Build response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: $('Call create case').first().json }];"
+      }
+    },
+    {
+      "id": "respond_200",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2900,
+        600
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build request body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request body": {
+      "main": [
+        [
+          {
+            "node": "Sign request body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign request body": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Build step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step1 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step1 events": {
+      "main": [
+        [
+          {
+            "node": "Post step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step1 events": {
+      "main": [
+        [
+          {
+            "node": "Build internal call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build internal call": {
+      "main": [
+        [
+          {
+            "node": "Sign internal call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign internal call": {
+      "main": [
+        [
+          {
+            "node": "Call create case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call create case": {
+      "main": [
+        [
+          {
+            "node": "Build step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build emotive_case failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step2 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step2 events": {
+      "main": [
+        [
+          {
+            "node": "Post step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build emotive_case failed": {
+      "main": [
+        [
+          {
+            "node": "Sign emotive_case failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign emotive_case failed": {
+      "main": [
+        [
+          {
+            "node": "Post emotive_case failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post emotive_case failed": {
+      "main": [
+        [
+          {
+            "node": "Respond 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step2 events": {
+      "main": [
+        [
+          {
+            "node": "Build response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build response": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

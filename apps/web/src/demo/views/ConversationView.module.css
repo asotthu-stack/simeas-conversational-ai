@@ -1,0 +1,81 @@
+.view {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.context {
+  color: var(--color-text-2);
+}
+
+.customerPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.customerButton {
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.customerButton[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.customerButton:disabled {
+  opacity: 0.6;
+}
+
+.lockedHint {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.transcriptHeader {
+  display: flex;
+}
+
+.empty {
+  color: var(--color-text-2);
+}
+
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.transcript li {
+  max-width: 34rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.agent {
+  align-self: flex-start;
+}
+
+.visitor {
+  align-self: flex-end;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.speakerLabel {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+  margin-bottom: var(--space-1);
+}

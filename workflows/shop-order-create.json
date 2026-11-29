@@ -1,0 +1,801 @@
+{
+  "id": "T9pL4mXc1KfN7Zr3",
+  "name": "shop-order-create",
+  "active": true,
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "simeas/shop/order-create",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "9ff81626-3ea2-4a51-aa39-83c7766457ce"
+    },
+    {
+      "id": "code_build_order_body",
+      "name": "Build order body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body || {};\nconst headers = $json.headers || {};\nconst canonical = { sessionId: body.sessionId, toolCallId: body.toolCallId };\nreturn [{\n  json: {\n    sessionId: canonical.sessionId,\n    toolCallId: canonical.toolCallId,\n    bodyString: JSON.stringify(canonical),\n    signatureHeader: headers['x-simeas-signature'] || ''\n  }\n}];"
+      }
+    },
+    {
+      "id": "crypto_sign_order",
+      "name": "Sign order body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        440,
+        600
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "if_sig_valid",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_sig_valid-cond",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "={{ $json.signatureHeader }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "respond_401",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        940
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"error\": \"unauthorized\", \"message\": \"Signatur ungültig\" } }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "code_build_create_call",
+      "name": "Build create call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build order body').first().json;\nconst payload = { operationId: ctx.toolCallId, sessionId: ctx.sessionId };\nreturn [{ json: { ...payload, bodyString: JSON.stringify(payload) } }];"
+      }
+    },
+    {
+      "id": "crypto_sign_create_call",
+      "name": "Sign create call",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_call_create",
+      "name": "Call order create",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        400
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/shop/order/create' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_parse_create_result",
+      "name": "Parse create result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $input.first().json;\nreturn [{ json: { ok: raw.ok, okFlag: raw.ok ? 'yes' : 'no', order: raw.order === undefined ? null : raw.order, error: raw.error === undefined ? null : raw.error } }];"
+      }
+    },
+    {
+      "id": "code_failed_cartcheck",
+      "name": "Build cart_check failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:cart_check:failed:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'cart_check',\n  attempt: 1,\n  sequence: 0,\n  timestamp: now,\n  status: 'failed',\n  display: {\"schritt\":\"Warenkorb geprüft\",\"grund\":\"db_error\"}\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_failed_cartcheck",
+      "name": "Sign cart_check failed",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        900
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_failed_cartcheck",
+      "name": "Post cart_check failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2100,
+        900
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "respond_500",
+      "name": "Respond 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        900
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"message\": \"interner Fehler\" } }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "if_order_ok",
+      "name": "Order created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3500,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "if_order_ok-cond",
+              "leftValue": "={{ $('Parse create result').first().json.okFlag }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "code_build_response_ok",
+      "name": "Build response (ok)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5500,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const order = $('Parse create result').first().json.order;\nconst items = order.items.map((i) => ({ sku: i.sku, name: i.name, quantity: i.quantity, unit_price_eur: i.unitPriceCents / 100 }));\nreturn [{ json: { order_id: order.id, version: order.version, total_eur: order.totalCents / 100, items, message: `Auftrag ${order.id} angelegt, Zahlung ausstehend` } }];"
+      }
+    },
+    {
+      "id": "respond_200",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        5900,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "code_skip_order_create",
+      "name": "Build order_create skipped",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3700,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\nconst ev = {\n  eventId: `${ctx.toolCallId}:order_create:skipped:1`,\n  toolCallId: ctx.toolCallId,\n  sessionId: ctx.sessionId,\n  executionId: execId,\n  workflowVersion: '1',\n  stepId: 'order_create',\n  attempt: 1,\n  sequence: 3,\n  timestamp: now,\n  status: 'skipped',\n  display: {\"grund\":\"empty_cart\"}\n};\nreturn [{ json: { ...ev, bodyString: JSON.stringify(ev) } }];"
+      }
+    },
+    {
+      "id": "crypto_skip_order_create",
+      "name": "Sign order_create skipped",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3900,
+        600
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_skip_order_create",
+      "name": "Post order_create skipped",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4100,
+        600
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_build_response_err",
+      "name": "Build response (empty cart)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5500,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: { error: 'empty_cart', message: 'Warenkorb ist leer, kein Auftrag möglich' } }];"
+      }
+    },
+    {
+      "id": "code_step1_events",
+      "name": "Build step1 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:cart_check:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'cart_check', attempt: 1, sequence: 0, timestamp: now, status: 'requested', display: {\"schritt\":\"Warenkorb geprüft\"} });\n}\n{\nconst ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:cart_check:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'cart_check', attempt: 1, sequence: 1, timestamp: now, status: 'running', display: {\"schritt\":\"Warenkorb geprüft\"} });\n}\n{\nconst ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:cart_check:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'cart_check', attempt: 1, sequence: 2, timestamp: now, status: 'succeeded', display: (function () {\nconst parsed = $('Parse create result').first().json;\nif (parsed.ok) { return { schritt: 'Warenkorb geprüft', positionen: parsed.order.items.length }; }\nreturn { schritt: 'Warenkorb geprüft', ergebnis: parsed.error };\n})() });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step1_events",
+      "name": "Sign step1 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        400
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step1_events",
+      "name": "Post step1 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2100,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "code_step2_events",
+      "name": "Build step2 events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3700,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const events = [];\n{\nconst ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_create:requested:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_create', attempt: 1, sequence: 3, timestamp: now, status: 'requested', display: {\"schritt\":\"Auftrag angelegt\"} });\n}\n{\nconst ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_create:running:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_create', attempt: 1, sequence: 4, timestamp: now, status: 'running', display: {\"schritt\":\"Auftrag angelegt\"} });\n}\n{\nconst ctx = $('Build order body').first().json;\nconst execId = $execution.id;\nconst now = new Date().toISOString();\n  events.push({ eventId: `${ctx.toolCallId}:order_create:succeeded:1`, toolCallId: ctx.toolCallId, sessionId: ctx.sessionId, executionId: execId, workflowVersion: '1', stepId: 'order_create', attempt: 1, sequence: 5, timestamp: now, status: 'succeeded', display: (function () {\nconst order = $('Parse create result').first().json.order;\nreturn { schritt: 'Auftrag angelegt', auftrag: order.id, summe_eur: order.totalCents / 100 };\n})() });\n}\nreturn [{ json: { bodyString: JSON.stringify(events) } }];"
+      }
+    },
+    {
+      "id": "crypto_step2_events",
+      "name": "Sign step2 events",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3900,
+        250
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.bodyString }}",
+        "secret": "={{ $env.SIMEAS_WEBHOOK_SECRET }}",
+        "encoding": "hex",
+        "options": {}
+      }
+    },
+    {
+      "id": "http_step2_events",
+      "name": "Post step2 events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4100,
+        250
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Webhook').first().json.body.env === 'prod' ? 'http://172.18.0.1/prod' : 'http://172.18.0.1') + '/api/internal/events' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-simeas-signature",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build order body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build order body": {
+      "main": [
+        [
+          {
+            "node": "Sign order body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign order body": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build create call": {
+      "main": [
+        [
+          {
+            "node": "Sign create call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign create call": {
+      "main": [
+        [
+          {
+            "node": "Call order create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Build create call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call order create": {
+      "main": [
+        [
+          {
+            "node": "Parse create result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build cart_check failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build cart_check failed": {
+      "main": [
+        [
+          {
+            "node": "Sign cart_check failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign cart_check failed": {
+      "main": [
+        [
+          {
+            "node": "Post cart_check failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post cart_check failed": {
+      "main": [
+        [
+          {
+            "node": "Respond 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse create result": {
+      "main": [
+        [
+          {
+            "node": "Build step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step1 events": {
+      "main": [
+        [
+          {
+            "node": "Order created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order created?": {
+      "main": [
+        [
+          {
+            "node": "Build step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build order_create skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post step2 events": {
+      "main": [
+        [
+          {
+            "node": "Build response (ok)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build response (ok)": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build order_create skipped": {
+      "main": [
+        [
+          {
+            "node": "Sign order_create skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign order_create skipped": {
+      "main": [
+        [
+          {
+            "node": "Post order_create skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post order_create skipped": {
+      "main": [
+        [
+          {
+            "node": "Build response (empty cart)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build response (empty cart)": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step1 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step1 events": {
+      "main": [
+        [
+          {
+            "node": "Post step1 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build step2 events": {
+      "main": [
+        [
+          {
+            "node": "Sign step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign step2 events": {
+      "main": [
+        [
+          {
+            "node": "Post step2 events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

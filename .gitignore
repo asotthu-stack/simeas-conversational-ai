@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+*.env
+!.env.example
+*.log
+.pm/
+coverage/
+.pnpm-store/
+*.tsbuildinfo
+.vite/
+apps/api/test/.test-quota.json
+/Assets/
+# Auftrag E12-02 §1: Videos/Poster/Untertitel liegen außerhalb des Repos (/var/www/simeas/media-shared/<env>/video/,
+# siehe Docs/Betrieb/Videos.md) - dieser Pfad ist nur eine Absicherung, falls hier lokal doch einmal Dateien entstehen.
+apps/web/public/media/video/
+node-compile-cache/

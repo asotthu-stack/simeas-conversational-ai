@@ -1,0 +1,48 @@
+{
+  "name": "@simeas/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && node scripts/build-en-index.mjs && node scripts/build-hu-index.mjs",
+    "build:images": "node scripts/build-images.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check:responsive": "node scripts/check-responsive.mjs",
+    "check:mic-flow": "node scripts/check-mic-flow.mjs",
+    "check:shop-state": "node scripts/check-shop-state.mjs",
+    "check:ticket-flow": "node scripts/check-ticket-flow.mjs",
+    "check:scenario-flow": "node scripts/check-scenario-flow.mjs",
+    "check:video-flow": "node scripts/check-video-flow.mjs",
+    "check:support-flow": "node scripts/check-support-flow.mjs",
+    "check:tech-flow": "node scripts/check-tech-flow.mjs",
+    "check:hotel-flow": "node scripts/check-hotel-flow.mjs",
+    "check:demo-scenarios": "node scripts/check-demo-scenarios.mjs",
+    "check:emotive-flow": "node scripts/check-emotive-flow.mjs",
+    "check:admin-flow": "node scripts/check-admin-flow.mjs"
+  },
+  "dependencies": {
+    "@elevenlabs/react": "^1.15.2",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "@simeas/shared": "workspace:*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "jsdom": "^26.1.0",
+    "playwright": "^1.63.0",
+    "sharp": "^0.35.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

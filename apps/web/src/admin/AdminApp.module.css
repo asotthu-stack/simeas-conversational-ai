@@ -1,0 +1,15 @@
+.centeredScreen {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.notConfigured {
+  max-width: 480px;
+  padding: var(--space-6);
+  text-align: center;
+}

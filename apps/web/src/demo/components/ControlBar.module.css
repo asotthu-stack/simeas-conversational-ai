@@ -1,0 +1,81 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.timer {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  margin-right: auto;
+}
+
+.timerLabel {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.timerValue {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: var(--text-h3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticketTimer {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.micButton {
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.micButton[aria-pressed="true"] {
+  border-color: var(--color-warn);
+  color: var(--color-warn);
+}
+
+.micButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-accent-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-small);
+}
+
+@media (min-width: 1200px) {
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    border-top: none;
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+  }
+
+  .timer {
+    margin-right: 0;
+    align-items: center;
+  }
+}

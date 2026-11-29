@@ -1,0 +1,6 @@
+.line {
+  text-align: center;
+  padding: 0 var(--space-4) var(--space-3);
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}

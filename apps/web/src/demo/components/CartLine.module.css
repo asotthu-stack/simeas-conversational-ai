@@ -1,0 +1,115 @@
+.line {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  transition: background-color var(--transition-medium);
+}
+
+/* Auftrag E8-13 §4: eigene Modifier-Klasse statt die Basis-Spalten zu ändern, damit die
+   (bildlose) Mock-Warenkorbzeile `CartLine.tsx` unverändert bleibt. */
+.lineWithImage {
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.image {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.flash {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface-2));
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.unitPrice {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.expiredTag {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-warn);
+  color: var(--color-warn);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.quantity button {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-lead);
+}
+
+.quantity button:disabled {
+  opacity: 0.4;
+}
+
+.lineTotal {
+  font-weight: 700;
+  font-family: var(--font-heading);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .line {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "info info"
+      "quantity total"
+      "remove remove";
+  }
+
+  .info {
+    grid-area: info;
+  }
+
+  .quantity {
+    grid-area: quantity;
+  }
+
+  .lineTotal {
+    grid-area: total;
+    text-align: right;
+  }
+}
+
+@media (max-width: 767px) {
+  .lineWithImage {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "image info"
+      "quantity total";
+  }
+
+  .lineWithImage .image {
+    grid-area: image;
+  }
+}

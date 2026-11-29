@@ -1,0 +1,120 @@
+{
+  "_hinweis": "Vertragsdokument für den Projektmanager (Auftrag E8-05 §6): kein verifizierter ElevenLabs-API-Exportkörper (analog E5-01/E8-03: die Shop-/Service-Werkzeuge wurden manuell im ElevenLabs-Dashboard angelegt, kein JSON-Import geprüft) - jedes Feld entspricht exakt dem Backend-Vertrag (packages/shared/src/techsupport.ts, Zod-Schemas), damit die sieben Werkzeuge im Dashboard vollständig und ohne Rückfrage angelegt werden können. `session_token` ist in jedem Werkzeug die dynamische Variable, die die Weboberfläche beim Sitzungsstart über `dynamicVariables: { session_token }` setzt (Auftrag E4-02) - im ElevenLabs-Dashboard als Platzhalter {{session_token}} im Anfragekörper eintragen, genau wie bei den bestehenden Shop-/Service-Werkzeugen.",
+  "tools": [
+    {
+      "name": "tech_get_context",
+      "description": "Liest den Gerätekontext (Hub, optionaler Knoten, Vertragskennung, bestehende Tickets und aktueller Diagnosezustand) der in dieser Sitzung gewählten Testrolle. Keine frei wählbare Geräte- oder Kunden-ID als Eingabe - der Kontext kommt ausschließlich aus der Sitzung. Immer als erstes Werkzeug im Gespräch aufrufen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/techsupport/tech_get_context",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" }
+        }
+      }
+    },
+    {
+      "name": "tech_search_knowledge",
+      "description": "Durchsucht die freigegebene Wissensbasis (Gerätefunktionen, Diagnosebäume, Grenzen, Rückrufregeln) nach einer Frage, einem Fehlercode oder einem Thema und liefert Dokument-ID, Version, Titel und einen kurzen Auszug. Für Live-Zustände (Gerätestatus, Diagnose, Tickets) NICHT verwenden - dafür die anderen sechs Werkzeuge.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/techsupport/tech_search_knowledge",
+      "responseTimeoutSecs": 15,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "query"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "query": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Frage, Fehlercode oder Thema in eigenen Worten, z. B. 'SIM-W01' oder 'Knoten reagiert nicht'." },
+          "deviceKind": { "type": "string", "enum": ["hub_h1", "node_n1"], "description": "Optionaler Filter auf die betroffene Geräteart." }
+        }
+      }
+    },
+    {
+      "name": "tech_run_diagnostics",
+      "description": "Führt eine simulierte Diagnose an einem zugeordneten Gerät der gewählten Rolle aus und liefert Diagnose-ID, ermittelten Code (SIM-W01/SIM-N02/SIM-U03 oder keiner), Messwerte und Zeitpunkt. Erfolg bedeutet 'Prüfung ausgeführt', nicht automatisch 'Problem behoben'. Fremde Geräte-ID wird mit 404 abgewiesen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/techsupport/tech_run_diagnostics",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "deviceId", "testType"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "deviceId": { "type": "string", "description": "Geräte-ID aus tech_get_context, z. B. 'N1-5012'." },
+          "testType": { "type": "string", "enum": ["connection", "signal", "speed", "status"], "description": "Testart: connection (lokal/extern erreichbar), signal (Signalstufe), speed (synthetischer Mbit/s-Wert), status (online/offline/hängt)." }
+        }
+      }
+    },
+    {
+      "name": "tech_restart_node",
+      "description": "Startet ausschließlich den simulierten WLAN-Knoten (Node N1) neu - heilt nur einen hängenden Knoten (SIM-N02), ändert bei schwachem Signal oder bekannter Anschlussstörung nichts. Nur mit confirmed:true aufrufen, nachdem der Anrufer der Wirkung ausdrücklich zugestimmt hat; eine Hub-ID oder eine fremde ID wird mit 404 abgewiesen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/techsupport/tech_restart_node",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "deviceId", "confirmed", "expectedVersion"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "deviceId": { "type": "string", "description": "Node-ID (kind:node_n1) aus tech_get_context, z. B. 'N1-5022'." },
+          "confirmed": { "type": "boolean", "description": "Muss true sein - nur nach ausdrücklicher Zustimmung des Anrufers aufrufen. false löst keine Aktion aus (not_confirmed)." },
+          "expectedVersion": { "type": "integer", "description": "Version des zuletzt gelesenen Geräts (device.version aus tech_get_context/tech_run_diagnostics-Kontext)." }
+        }
+      }
+    },
+    {
+      "name": "tech_create_ticket",
+      "description": "Legt ein Supportticket mit den tatsächlich durchgeführten Diagnosen an (Priorität wird automatisch aus den Diagnosen abgeleitet). diagnosticIds müssen aus vorherigen tech_run_diagnostics-Antworten stammen - eine erfundene oder unbekannte ID wird mit 400 abgewiesen. Nur nach ausdrücklicher Zustimmung des Anrufers aufrufen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/techsupport/tech_create_ticket",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "summary", "diagnosticIds", "contactPreference", "consent"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 500, "description": "Kurze Zusammenfassung des Anliegens in eigenen Worten." },
+          "diagnosticIds": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "diagnosticId(s) aus vorherigen tech_run_diagnostics-Antworten dieser Sitzung." },
+          "contactPreference": { "type": "string", "enum": ["phone", "email"], "description": "Gewünschte Kontaktart für die Rückmeldung." },
+          "consent": { "type": "boolean", "enum": [true], "description": "Muss true sein - nur nach ausdrücklicher Zustimmung des Anrufers aufrufen." }
+        }
+      }
+    },
+    {
+      "name": "tech_find_callback_slots",
+      "description": "Sucht höchstens drei freie Rückruftermine beim Demo-Supportmitarbeiter. Eine Suchantwort ist noch keine Reservierung. Bei explizitem Tageszeitwunsch timeOfDay setzen; findet die Antwort dafür nichts, liefert sie found:false mit alternatives der jeweils anderen Tageszeit als Ausweich.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/techsupport/tech_find_callback_slots",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "earliestDate": { "type": "string", "description": "Frühestes gewünschtes Datum, Format YYYY-MM-DD, lokale Zeit Europe/Budapest. Ohne Angabe wird ab dem nächsten Tag gesucht." },
+          "timeOfDay": { "type": "string", "enum": ["morning", "afternoon"], "description": "Gewünschte Tageszeit: morning = Beginn vor 12:00, afternoon = Beginn ab 12:00 (lokale Zeit Europe/Budapest). Ohne Angabe werden beide Tageszeiten vorgeschlagen." },
+          "latestDate": { "type": "string", "description": "Spätestes gewünschtes Datum, Format YYYY-MM-DD, lokale Zeit Europe/Budapest. Ohne Angabe: earliestDate + 6 Tage." }
+        }
+      }
+    },
+    {
+      "name": "tech_book_callback",
+      "description": "Bucht einen zuvor mit tech_find_callback_slots gefundenen Rückrufslot verbindlich für ein bestehendes Ticket. Nur aufrufen, nachdem der Anrufer Datum (mit Wochentag) und Uhrzeit ausdrücklich bestätigt hat. Eine unbekannte Ticket-ID wird mit 404 abgewiesen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/techsupport/tech_book_callback",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "ticketId", "expectedVersion", "slotId"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "ticketId": { "type": "string", "description": "ticketId aus einer vorherigen tech_create_ticket-Antwort." },
+          "expectedVersion": { "type": "integer", "description": "Version des zuletzt gelesenen Tickets (ticket.version aus tech_create_ticket-Antwort), schützt vor doppelter Buchung." },
+          "slotId": { "type": "string", "description": "slotId aus dem gewählten Ergebnis von tech_find_callback_slots, unverändert übernehmen." }
+        }
+      }
+    }
+  ]
+}

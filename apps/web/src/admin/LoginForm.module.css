@@ -1,0 +1,84 @@
+.card {
+  width: min(420px, 100%);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.intro {
+  color: var(--color-text-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input {
+  min-height: var(--touch-target-min);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-body);
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.codeInput {
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lockoutHint {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.toggle {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+  padding: var(--space-2) 0;
+  min-height: var(--touch-target-min);
+  text-align: left;
+}
+
+.toggle:hover {
+  text-decoration: underline;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.notice {
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  font-size: var(--text-small);
+}
+
+.notice[data-status="err"] {
+  background: color-mix(in srgb, var(--color-err) 16%, transparent);
+  color: var(--color-text);
+}

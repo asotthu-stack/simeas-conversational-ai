@@ -1,0 +1,135 @@
+{
+  "_hinweis": "Vertragsdokument für den Projektmanager (Auftrag E8-07 §7): kein verifizierter ElevenLabs-API-Exportkörper (analog E5-01/E8-03/E8-05: die Shop-/Service-/Technik-Werkzeuge wurden manuell im ElevenLabs-Dashboard angelegt, kein JSON-Import geprüft) - jedes Feld entspricht exakt dem Backend-Vertrag (packages/shared/src/hotel.ts, Zod-Schemas), damit die sieben Werkzeuge im Dashboard vollständig und ohne Rückfrage angelegt werden können. `session_token` ist in jedem Werkzeug die dynamische Variable, die die Weboberfläche beim Sitzungsstart über `dynamicVariables: { session_token }` setzt (Auftrag E4-02) - im ElevenLabs-Dashboard als Platzhalter {{session_token}} im Anfragekörper eintragen, genau wie bei den bestehenden Shop-/Service-/Technik-Werkzeugen.",
+  "tools": [
+    {
+      "name": "hotel_get_context",
+      "description": "Liest die in dieser Sitzung gewählte Gästerolle, ihre Buchungen (mit Positionen, Status, Version, Anreisehinweis) und offene Gästewünsche. Keine frei wählbare Buchungs- oder Gäste-ID als Eingabe - der Kontext kommt ausschließlich aus der Sitzung. Immer als erstes Werkzeug im Gespräch aufrufen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/hotel/hotel_get_context",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" }
+        }
+      }
+    },
+    {
+      "name": "hotel_search_knowledge",
+      "description": "Durchsucht die freigegebene Wissensbasis (Zimmerkategorien, Ausstattung, Regeln, Zugänglichkeit) nach einer Frage oder einem Thema und liefert Dokument-ID, Version, Titel und einen kurzen Auszug. Für aktuelle Verfügbarkeit, Preise einer konkreten Anfrage oder Buchungen NICHT verwenden - dafür die anderen sechs Werkzeuge.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/hotel/hotel_search_knowledge",
+      "responseTimeoutSecs": 15,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "query"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "query": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Frage oder Thema in eigenen Worten, z. B. 'Gibt es einen Pool?' oder 'Frühstückspreis Kind'." },
+          "topic": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Optionales Zusatzthema zur gezielteren Suche, z. B. 'Zugänglichkeit' oder 'Parken'." }
+        }
+      }
+    },
+    {
+      "name": "hotel_find_availability",
+      "description": "Prüft für einen Zeitraum, welche Zimmerkategorien durchgehend verfügbar sind (dasselbe konkrete Zimmer über alle Nächte), inklusive Grundpreis, Belegungsgrenze und Parkplatzverfügbarkeit. Reserviert noch nichts. Liefert bei keiner Verfügbarkeit Alternativen (andere Kategorie und/oder naher Zeitraum).",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/hotel/hotel_find_availability",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "arrivalDate", "departureDate", "adults"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "arrivalDate": { "type": "string", "description": "Anreisedatum, Format YYYY-MM-DD, lokale Zeit Europe/Budapest. Anreise ist im Zeitraum inklusive." },
+          "departureDate": { "type": "string", "description": "Abreisedatum, Format YYYY-MM-DD. Abreise ist im Zeitraum exklusive." },
+          "adults": { "type": "integer", "minimum": 1, "maximum": 4, "description": "Anzahl Erwachsene." },
+          "childrenAges": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 17 }, "maxItems": 4, "description": "Alter jedes mitreisenden Kindes in Jahren, ohne Angabe: keine Kinder." },
+          "accessible": { "type": "boolean", "description": "true, wenn ausdrücklich ein stufenlos zugängliches Zimmer gewünscht ist (nur gegen die zwei markierten Superior-Zimmer)." },
+          "parking": { "type": "boolean", "description": "true, wenn zusätzlich die Parkplatzverfügbarkeit geprüft werden soll." },
+          "category": { "type": "string", "enum": ["single", "comfort_double", "superior_double", "family"], "description": "Optionaler Filter auf eine konkrete Kategorie, ohne Angabe: alle passenden Kategorien." }
+        }
+      }
+    },
+    {
+      "name": "hotel_quote_stay",
+      "description": "Erstellt ein verbindliches, aber befristetes Demo-Angebot (gültig 5 Minuten) mit Positionen und Gesamtpreis für eine konkrete Kategorie. Reserviert noch kein Zimmer. Für eine Änderung einer bestehenden Buchung zusätzlich bookingId/expectedVersion angeben - liefert dann previousTotalEur/differenceEur. Eine unbekannte Buchungs-ID wird mit 404 abgewiesen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/hotel/hotel_quote_stay",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "category", "arrivalDate", "departureDate", "adults", "breakfast", "parking"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "category": { "type": "string", "enum": ["single", "comfort_double", "superior_double", "family"], "description": "Gewählte Zimmerkategorie." },
+          "arrivalDate": { "type": "string", "description": "Anreisedatum, Format YYYY-MM-DD." },
+          "departureDate": { "type": "string", "description": "Abreisedatum, Format YYYY-MM-DD." },
+          "adults": { "type": "integer", "minimum": 1, "maximum": 4, "description": "Anzahl Erwachsene." },
+          "childrenAges": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 17 }, "maxItems": 4, "description": "Alter jedes mitreisenden Kindes in Jahren." },
+          "breakfast": { "type": "boolean", "description": "true, wenn Frühstück für alle Personen gewünscht ist." },
+          "parking": { "type": "boolean", "description": "true, wenn ein Parkplatz gewünscht ist." },
+          "accessible": { "type": "boolean", "description": "true, wenn ausdrücklich ein stufenlos zugängliches Zimmer gewünscht ist." },
+          "bookingId": { "type": "string", "description": "Nur für eine Änderung: bookingId der bestehenden Buchung." },
+          "expectedVersion": { "type": "integer", "description": "Nur für eine Änderung: zuletzt gelesene Version der Buchung (booking.version)." }
+        }
+      }
+    },
+    {
+      "name": "hotel_commit_booking",
+      "description": "Bestätigt ein zuvor mit hotel_quote_stay erstelltes Angebot verbindlich als Demo-Reservierung (action:'create') oder wendet es auf eine bestehende Buchung an (action:'modify', dann bookingId/expectedVersion wie im zugehörigen Angebot angeben). Prüft Zimmer und Parkplatz erneut vollständig. Ein zweiter Aufruf mit derselben quoteId liefert dieselbe Buchung (alreadyCommitted:true), nie eine zweite. Nur mit consent:true nach ausdrücklicher Zustimmung aufrufen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/hotel/hotel_commit_booking",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "quoteId", "action", "consent"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "quoteId": { "type": "string", "description": "quoteId aus einer vorherigen hotel_quote_stay-Antwort." },
+          "action": { "type": "string", "enum": ["create", "modify"], "description": "'create' für eine neue Buchung, 'modify' für eine Änderung einer bestehenden Buchung." },
+          "consent": { "type": "boolean", "description": "Muss true sein - nur nach ausdrücklicher Zustimmung des Gasts aufrufen. false löst keine Buchung aus (not_confirmed)." },
+          "bookingId": { "type": "string", "description": "Nur bei action:'modify': dieselbe bookingId wie im Angebot." },
+          "expectedVersion": { "type": "integer", "description": "Nur bei action:'modify': dieselbe Version wie im Angebot." }
+        }
+      }
+    },
+    {
+      "name": "hotel_cancel_booking",
+      "description": "Storniert eine bestehende Buchung endgültig, wenn die Frist (bis 18:00 Uhr am Vortag der Anreise) noch nicht abgelaufen ist. Ein bereits eingecheckter Aufenthalt kann nicht storniert werden. Nur mit confirmed:true nach ausdrücklicher Bestätigung aufrufen. Eine unbekannte Buchungs-ID wird mit 404 abgewiesen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/hotel/hotel_cancel_booking",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "bookingId", "expectedVersion", "confirmed"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "bookingId": { "type": "string", "description": "bookingId der zu stornierenden Buchung." },
+          "expectedVersion": { "type": "integer", "description": "Zuletzt gelesene Version der Buchung (booking.version)." },
+          "confirmed": { "type": "boolean", "enum": [true], "description": "Muss true sein - nur nach ausdrücklicher Bestätigung des Gasts aufrufen." }
+        }
+      }
+    },
+    {
+      "name": "hotel_create_guest_request",
+      "description": "Speichert einen Gästewunsch zu einer bestehenden Buchung: 'late_arrival' wird als bestätigter Hinweis vermerkt (noted), 'late_checkout' und 'reception_callback' bleiben in Prüfung (pending_review) - Late Check-out wird dabei nie berechnet oder als bestätigt behandelt. Nur mit consent:true aufrufen. Eine unbekannte Buchungs-ID wird mit 404 abgewiesen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/hotel/hotel_create_guest_request",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "bookingId", "type", "description", "consent"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "bookingId": { "type": "string", "description": "bookingId der betroffenen Buchung." },
+          "type": { "type": "string", "enum": ["late_arrival", "late_checkout", "reception_callback"], "description": "Art des Gästewunsches." },
+          "description": { "type": "string", "minLength": 1, "maxLength": 500, "description": "Kurze Beschreibung des Wunsches in eigenen Worten." },
+          "consent": { "type": "boolean", "enum": [true], "description": "Muss true sein - nur nach ausdrücklicher Zustimmung des Gasts aufrufen." },
+          "customerMood": { "type": "string", "enum": ["ruhig", "veraergert", "sehr_veraergert"], "description": "Optional (Auftrag E8-12 §6): deine Einschätzung der Gästestimmung, beeinflusst die serverseitig berechnete Priorität. Ohne Angabe bleibt die Priorität normal." }
+        }
+      }
+    }
+  ]
+}

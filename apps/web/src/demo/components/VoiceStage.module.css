@@ -1,0 +1,87 @@
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+}
+
+.ring {
+  width: 128px;
+  height: 128px;
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 3;
+}
+
+.ringActive {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 90 236;
+  transform-origin: 60px 60px;
+  transition: stroke var(--transition-medium);
+  animation: rotate-ring 3.2s linear infinite;
+}
+
+.ringCore {
+  fill: var(--color-surface-2);
+  stroke: var(--color-accent-2);
+  stroke-opacity: 0.4;
+  stroke-width: 1;
+}
+
+@keyframes rotate-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stage[data-state="idle"] .ringActive,
+.stage[data-state="ended"] .ringActive {
+  animation-play-state: paused;
+  stroke: var(--color-border);
+  opacity: 0.6;
+}
+
+.stage[data-state="connecting"] .ringActive {
+  stroke: var(--color-accent-2);
+  animation-duration: 1.4s;
+}
+
+.stage[data-state="speaking"] .ringActive {
+  stroke: var(--color-accent);
+  animation-duration: 1.6s;
+  stroke-dasharray: 140 186;
+}
+
+/* Auftrag E15-04a: ruhige Variante - dieselben Zustände, deutlich langsamere Bewegung. */
+.stage[data-calm="true"] .ringActive,
+.stage[data-calm="true"][data-state="connecting"] .ringActive,
+.stage[data-calm="true"][data-state="speaking"] .ringActive {
+  animation-duration: 7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringActive {
+    animation: none;
+  }
+}
+
+.labelGroup {
+  text-align: center;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.muteHint {
+  color: var(--color-warn);
+  font-size: var(--text-small);
+}

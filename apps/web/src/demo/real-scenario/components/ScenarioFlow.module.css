@@ -1,0 +1,410 @@
+.roleCard {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.roleCard summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.roleCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.resultSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.resultSection h3 {
+  font-size: var(--text-small);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-2);
+}
+
+.resultList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.resultItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.resultItemDetail {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.resultEmpty {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.outboxCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.outboxHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.outboxMeta {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.calendarGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.calendarGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.slotButton {
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.slotButton[aria-checked="true"] {
+  border-color: var(--color-accent);
+  box-shadow: var(--glow-accent);
+}
+
+.slotBooked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  list-style: none;
+}
+
+.changeCompare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.changeArrow {
+  color: var(--color-text-2);
+}
+
+.statusLine {
+  color: var(--color-text-2);
+}
+
+.topology {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.deviceCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  min-width: 180px;
+  flex: 1 1 180px;
+}
+
+.deviceCardHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.deviceCardDetail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.connectionGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 64px;
+}
+
+.connectionLine {
+  width: 100%;
+  min-width: 48px;
+  height: 4px;
+  border-radius: var(--radius-full);
+}
+
+.connectionGray {
+  background: var(--color-border);
+}
+
+.connectionYellow {
+  background: var(--color-warn);
+}
+
+.connectionGreen {
+  background: var(--color-ok);
+}
+
+.connectionRed {
+  background: var(--color-err);
+}
+
+.connectionLabel {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+  text-align: center;
+}
+
+.internetNode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+  min-width: 120px;
+  flex: 1 1 120px;
+  text-align: center;
+}
+
+.diagnosisChain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-2) 0;
+}
+
+.diagnosisChainStep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.diagnosisChainStep[aria-current="step"] {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.diagnosisChainBranch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.roomCardsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.roomCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  min-width: 220px;
+  flex: 1 1 220px;
+}
+
+.roomCardRecommended {
+  border-color: var(--color-accent);
+  box-shadow: var(--glow-accent);
+}
+
+.roomCardHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.roomCardDetail {
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.occupancyLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-small);
+  color: var(--color-text-2);
+}
+
+.occupancyLegendSwatch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.occupancyLegendDot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+}
+
+.occupancyWrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.occupancyTable {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.occupancyTable th,
+.occupancyTable td {
+  min-width: var(--touch-target-min);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  text-align: center;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.occupancyTable th[scope="row"] {
+  text-align: left;
+  white-space: nowrap;
+  position: sticky;
+  left: 0;
+  background: var(--color-surface);
+}
+
+.occupancyCellFree {
+  background: var(--color-surface-2);
+}
+
+.occupancyCellTight {
+  background: color-mix(in srgb, var(--color-warn) 18%, var(--color-surface-2));
+}
+
+.occupancyCellFull {
+  background: color-mix(in srgb, var(--color-err) 18%, var(--color-surface-2));
+}
+
+.occupancyCellOwnBooking {
+  outline: 2px solid var(--color-ok);
+  outline-offset: -2px;
+}
+
+.occupancyCellRequested {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -2px;
+}
+
+.quoteExpiry {
+  font-weight: 600;
+}
+
+.quoteExpiryUrgent {
+  color: var(--color-err);
+}
+
+.positionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.positionRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.positionTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}

@@ -1,0 +1,67 @@
+.page {
+  padding-block: var(--space-8) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  overflow-wrap: break-word;
+}
+
+/* Auftrag E12-04e Punkt 6a: wie Practice.module.css - Überschriften bevorzugt an
+   Silbentrennstellen brechen (lang via `<html lang>`, LocaleContext.tsx), `overflow-wrap:
+   break-word` von `.page` bleibt als Rückfallebene gegen horizontalen Überlauf bei 320/390px. */
+.page h1,
+.page h2 {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+.intro {
+  color: var(--color-text-2);
+  font-size: var(--text-lead);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.principles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.principles dt {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.principles dd {
+  color: var(--color-text-2);
+  margin-top: var(--space-1);
+}
+
+.section ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.section ol li {
+  color: var(--color-text-2);
+}
+
+.section ol li strong {
+  color: var(--color-text);
+}
+
+.closingNote {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}

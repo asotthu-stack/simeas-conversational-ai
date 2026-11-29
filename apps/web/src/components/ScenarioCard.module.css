@@ -1,0 +1,72 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+  height: 100%;
+}
+
+.icon {
+  color: var(--color-accent);
+  width: 28px;
+  height: 28px;
+}
+
+.imageWrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.imageWrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.imageFallback {
+  background: linear-gradient(160deg, var(--color-surface-2) 0%, var(--color-surface) 55%, var(--color-bg) 100%);
+  border: 1px solid var(--color-border);
+}
+
+.subtitle {
+  color: var(--color-accent-2);
+  font-size: var(--text-small);
+}
+
+.imageDimmed img {
+  filter: brightness(0.55);
+}
+
+.title {
+  margin-top: var(--space-1);
+}
+
+.task {
+  color: var(--color-text);
+}
+
+.result {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.selectable {
+  cursor: pointer;
+  border-color: var(--color-border);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.selectable:hover {
+  border-color: var(--color-accent-2);
+}
+
+.selected {
+  border-color: var(--color-accent);
+  background: var(--color-surface-2);
+  box-shadow: var(--glow-accent);
+}

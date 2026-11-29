@@ -1,0 +1,83 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.section {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-2);
+}
+
+.section summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: var(--touch-target-min);
+  display: flex;
+  align-items: center;
+}
+
+.note {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.scrollArea {
+  margin-top: var(--space-3);
+  max-height: 20rem;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+th {
+  text-align: left;
+  color: var(--color-text-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+/* Mobil: Tabelle wird zu Karten je Zeile, Semantik bleibt unverändert (Konzept §19.4). */
+@media (max-width: 767px) {
+  thead {
+    display: none;
+  }
+
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+    width: 100%;
+  }
+
+  tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  td {
+    border-bottom: none;
+    padding: var(--space-1) 0;
+  }
+
+  td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-text-2);
+  }
+}

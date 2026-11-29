@@ -1,0 +1,20 @@
+.notice {
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.ok {
+  background: color-mix(in srgb, var(--color-ok) 16%, transparent);
+}
+
+.warn {
+  background: color-mix(in srgb, var(--color-warn) 16%, transparent);
+}
+
+.err {
+  background: color-mix(in srgb, var(--color-err) 16%, transparent);
+}

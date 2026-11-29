@@ -1,0 +1,17 @@
+/*
+ * Lokal gebündelte Schriftarten (kein Laden von Drittservern).
+ * Manrope: Überschriften, Gewichte 600/700.
+ * Inter: Fließtext/Bedienelemente, Gewichte 400/500/600.
+ * Subsets latin + latin-ext (deckt deutsche und ungarische Sonderzeichen ab).
+ * Lizenz: SIL Open Font License 1.1, siehe apps/web/LICENSES.md.
+ */
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/latin-ext-500.css";
+@import "@fontsource/inter/latin-ext-600.css";
+@import "@fontsource/manrope/latin-600.css";
+@import "@fontsource/manrope/latin-700.css";
+@import "@fontsource/manrope/latin-ext-600.css";
+@import "@fontsource/manrope/latin-ext-700.css";

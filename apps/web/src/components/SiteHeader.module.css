@@ -1,0 +1,115 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(11, 16, 23, 0.9);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.bar {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.logoLink {
+  display: inline-flex;
+}
+
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.menuIcon {
+  position: relative;
+  width: 18px;
+  height: 12px;
+}
+
+.menuIcon,
+.menuIcon::before,
+.menuIcon::after {
+  display: block;
+}
+
+.menuIcon::before,
+.menuIcon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: currentColor;
+}
+
+.menuIcon {
+  border-top: 2px solid currentColor;
+}
+
+.menuIcon::before {
+  top: 5px;
+}
+
+.menuIcon::after {
+  bottom: 0;
+}
+
+.navArea {
+  display: none;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.navArea[data-open="true"] {
+  display: flex;
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.navList a {
+  color: var(--color-text-2);
+  font-weight: 600;
+}
+
+.navList a.active {
+  color: var(--color-accent);
+}
+
+@media (min-width: 768px) {
+  .menuButton {
+    display: none;
+  }
+
+  .navArea {
+    display: flex !important;
+    flex-basis: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .navList {
+    flex-direction: row;
+    gap: var(--space-5);
+  }
+}

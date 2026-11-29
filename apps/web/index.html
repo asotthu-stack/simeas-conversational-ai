@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B1017" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <title>SIMEAS – Sprachassistenten, die Anliegen erledigen</title>
+    <meta name="description" content="Live-Demo für Conversational AI: Fünf KI-Sprachassistenten buchen, bestellen und lösen Anliegen – mit sichtbaren Prozessen dahinter. Ein Projekt von Andreas Sott." />
+    <!-- Auftrag E9-04 §B3: Build-Variable statt Laufzeitlogik - Vorschau-/Suchmaschinen-Crawler
+         führen kein JavaScript aus, die Umgebung (test/prod) steht beim Build bereits fest
+         (deploy/scripts/deploy.sh setzt VITE_ROBOTS_CONTENT je nach Zielumgebung). -->
+    <meta name="robots" content="%VITE_ROBOTS_CONTENT%" />
+    <!-- Auftrag E9-04 §B2: statische Open-Graph-/Twitter-Card-Tags (Vorschau-Crawler führen kein
+         JavaScript aus, der clientseitige useDocumentMeta-Hook erreicht sie nicht) - absolute
+         Bild-/Seiten-URL über die Build-Variable VITE_PUBLIC_BASE_URL je Umgebung. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content="SIMEAS – Sprachassistenten, die Anliegen erledigen" />
+    <meta property="og:description" content="Live-Demo für Conversational AI: Fünf KI-Sprachassistenten buchen, bestellen und lösen Anliegen – mit sichtbaren Prozessen dahinter. Ein Projekt von Andreas Sott." />
+    <meta property="og:url" content="%VITE_PUBLIC_BASE_URL%/" />
+    <meta property="og:image" content="%VITE_PUBLIC_BASE_URL%/brand/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

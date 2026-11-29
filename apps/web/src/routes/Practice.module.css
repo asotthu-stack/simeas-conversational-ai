@@ -1,0 +1,112 @@
+.page {
+  padding-block: var(--space-8) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  overflow-wrap: break-word;
+}
+
+/* Auftrag E12-04e Punkt 6a: Überschriften brechen bei langen (Verbund-)Wörtern bevorzugt an
+   Silbentrennstellen statt mitten im Wort - das Element erbt `lang` von `<html lang>`
+   (`LocaleContext.tsx`), das je Seitensprache korrekt gesetzt ist. `overflow-wrap: break-word`
+   von `.page` bleibt als Rückfallebene erhalten, falls ein Browser `hyphens` nicht unterstützt
+   oder kein Trennmuster für die Sprache hat - 320/390px bleiben so in jedem Fall ohne
+   horizontalen Überlauf. */
+.page h1,
+.page h2 {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+.intro {
+  color: var(--color-text-2);
+  font-size: var(--text-lead);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.metricsNote {
+  color: var(--color-text-2);
+  font-size: var(--text-small);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.tableWrap caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tableWrap th,
+.tableWrap td {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-2);
+  word-break: break-word;
+}
+
+.tableWrap th:first-child,
+.tableWrap td:first-child {
+  width: 62%;
+}
+
+.tableWrap thead th {
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--text-small);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tableWrap tbody th {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.exampleParts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.examplePart dt {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--color-accent);
+  font-size: var(--text-small);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.examplePart dd {
+  color: var(--color-text-2);
+  margin-top: var(--space-1);
+}
+
+.closing {
+  color: var(--color-text-2);
+  font-size: var(--text-lead);
+}

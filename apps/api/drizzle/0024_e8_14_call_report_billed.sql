@@ -1,0 +1,1 @@
+ALTER TABLE "elevenlabs_call_reports" ADD COLUMN "billed" boolean DEFAULT true NOT NULL;

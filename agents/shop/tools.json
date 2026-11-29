@@ -1,0 +1,121 @@
+{
+  "_hinweis": "Vertragsdokument für den Projektmanager (Auftrag E8-12 §1, analog E8-07 §7): die ersten fünf Werkzeuge sind aus dem bestehenden Code rekonstruiert (packages/shared/src/shop.ts, shop-cart.ts, apps/api/src/routes/tools.ts, seit Auftrag E5-01 aktiv im ElevenLabs-Dashboard angelegt, kein JSON-Import geprüft); die letzten beiden (shop_open_complaint, shop_notify_restock) sind NEU aus Auftrag E8-12 §2/§3 und noch NICHT im Dashboard angelegt - das übernimmt der Projektmanager nach diesem Deploy. Jedes Feld entspricht exakt dem Backend-Vertrag (packages/shared/src/shop.ts, shop-cart.ts, shop-complaint.ts, Zod-Schemas). `session_token` ist in jedem Werkzeug die dynamische Variable, die die Weboberfläche beim Sitzungsstart über `dynamicVariables: { session_token }` setzt (Auftrag E4-02) - im ElevenLabs-Dashboard als Platzhalter {{session_token}} im Anfragekörper eintragen.",
+  "tools": [
+    {
+      "name": "shop_check_stock",
+      "description": "Prüft Bestand, Preis und (seit Auftrag E8-12) Nachbestandstermin/-menge eines Produkts anhand von Name, Artikelnummer oder Produktart. Vor jeder Aussage zu Verfügbarkeit oder Preis aufrufen, nie aus dem Gedächtnis antworten.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/shop/check-stock",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "query"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "query": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Produktname, Artikelnummer oder Produktart in eigenen Worten, z. B. 'Luna Stuhl', 'luna-stuhl' oder 'Lampe'." },
+          "quantity": { "type": "integer", "minimum": 1, "description": "Optional: vom Kunden gewünschte Menge - reicht der Bestand nicht, bündelt die Antwort direkt einen Nachbestandshinweis (kein zweiter Aufruf nötig)." }
+        }
+      }
+    },
+    {
+      "name": "shop_customer_context",
+      "description": "Liest die in dieser Sitzung gewählte Kundenrolle (Name, Segment) und ihre letzten Bestellungen. Liefert customer:null, wenn keine Rolle gewählt wurde - dann als Gast weiter beraten.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/shop/customer-context",
+      "responseTimeoutSecs": 15,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" }
+        }
+      }
+    },
+    {
+      "name": "shop_cart",
+      "description": "Fügt eine Position hinzu (add), setzt ihre Menge (set) oder entfernt sie (remove) - nur auf ausdrücklichen Kundenwunsch. Prüft den Bestand selbst (insufficient_stock nennt die verfügbare Menge). Antwort enthält bis zu zwei Zubehörempfehlungen (recommendations).",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/shop/cart",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "action", "sku"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "action": { "type": "string", "enum": ["add", "set", "remove"], "description": "'add' erhöht die Menge relativ, 'set' setzt sie absolut, 'remove' entfernt die Position vollständig." },
+          "sku": { "type": "string", "minLength": 1, "description": "Artikelnummer aus einer vorherigen shop_check_stock-Antwort." },
+          "quantity": { "type": "integer", "minimum": 1, "description": "Pflicht für 'add'/'set', bei 'remove' nicht nötig." }
+        }
+      }
+    },
+    {
+      "name": "shop_cart_get",
+      "description": "Liest den aktuellen Warenkorbinhalt und -status. Aufrufen, wenn der Kunde nach dem Warenkorb fragt oder eine Demo-Zahlung als abgeschlossen meldet (Status 'paid'/'completed' bestätigt das).",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/shop/cart-get",
+      "responseTimeoutSecs": 15,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" }
+        }
+      }
+    },
+    {
+      "name": "shop_order",
+      "description": "Legt aus dem aktuellen Warenkorb einen Auftrag mit Zahlung ausstehend an. Nur nach ausdrücklicher Zustimmung des Kunden zu Positionen und Gesamtsumme aufrufen. Löst selbst keine Zahlung aus - die Demo-Zahlung läuft über einen Button in der Warenkorb-Ansicht.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/shop/order",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "confirm"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "confirm": { "type": "boolean", "enum": [true], "description": "Muss true sein - nur nach ausdrücklicher Zustimmung des Kunden zu Positionen und Gesamtsumme aufrufen." }
+        }
+      }
+    },
+    {
+      "name": "shop_open_complaint",
+      "description": "Nimmt eine Reklamation strukturiert auf (Auftrag E8-12 §2, NEU) - ausdrücklich auch ohne gewählte Kundenrolle (Gast, dann ohne Bestellzuordnung). Priorität und Eskalation (Rückrufzusage der Teamleitung) werden serverseitig entschieden, nie vom Agenten selbst zugesagt. Verspreche nie selbst eine Erstattung, einen Ersatz oder eine Reparatur - das entscheidet ausschließlich die Teamleitung. Eine fremde/unbekannte order_ref wird mit 404 abgewiesen.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/shop/shop_open_complaint",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "category", "description", "customer_wish", "customer_mood"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "category": { "type": "string", "enum": ["defekt", "falschlieferung", "lieferverzug", "unvollstaendig", "sonstiges"], "description": "Art der Reklamation." },
+          "description": { "type": "string", "minLength": 1, "maxLength": 500, "description": "Kurze Beschreibung des Anliegens in eigenen Worten (Artikel, was ist passiert, seit wann)." },
+          "customer_wish": { "type": "string", "enum": ["ersatz", "erstattung", "reparatur", "rueckruf", "offen"], "description": "Vom Kunden geäußerter Wunsch - keine Zusage, nur Weiterleitung." },
+          "customer_mood": { "type": "string", "enum": ["ruhig", "veraergert", "sehr_veraergert"], "description": "Deine Einschätzung der Kundenstimmung, beeinflusst Priorität/Eskalation serverseitig." },
+          "order_ref": { "type": "string", "minLength": 1, "description": "Optional: Bestellnummer, falls dem Kunden bekannt (eigene Bestellung dieser Sitzung oder aus der Bestellhistorie der gewählten Kundenrolle)." },
+          "sku": { "type": "string", "minLength": 1, "description": "Optional: betroffene Artikelnummer, falls bekannt." },
+          "request_callback": { "type": "boolean", "description": "true, wenn der Kunde ausdrücklich einen Rückruf wünscht - erzwingt eine Eskalation unabhängig von der berechneten Priorität." },
+          "idempotency_key": { "type": "string", "minLength": 1, "description": "Optional: eigener Wiederholungsschlüssel, falls du denselben Vorgang versehentlich zweimal anlegen könntest - ohne Angabe wird intern automatisch dedupliziert." }
+        }
+      }
+    },
+    {
+      "name": "shop_notify_restock",
+      "description": "Legt eine Nachbestands-Benachrichtigung an, wenn shop_check_stock einen restock_expected_at-Termin für die angefragte Menge geliefert hat (Auftrag E8-12 §3, NEU). Ohne bekannten Termin meldet das Werkzeug no_restock_planned - dann keine Benachrichtigung anlegen, stattdessen Alternativartikel oder Teilmenge anbieten. Keine echten Kontaktdaten - die Demo ordnet die Benachrichtigung dem Demo-Kundenkonto bzw. 'Gast' zu.",
+      "method": "POST",
+      "url": "https://test.simeas.org/api/tools/shop/shop_notify_restock",
+      "responseTimeoutSecs": 20,
+      "requestBodySchema": {
+        "type": "object",
+        "required": ["session_token", "sku", "quantity", "channel"],
+        "properties": {
+          "session_token": { "type": "string", "description": "Sitzungstoken, aus der dynamischen Variable session_token.", "dynamicVariable": "session_token" },
+          "sku": { "type": "string", "minLength": 1, "description": "Artikelnummer aus einer vorherigen shop_check_stock-Antwort mit gesetztem restock_expected_at." },
+          "quantity": { "type": "integer", "minimum": 1, "description": "Gewünschte Menge, für die benachrichtigt werden soll." },
+          "channel": { "type": "string", "enum": ["rueckruf", "email"], "description": "Gewünschter Benachrichtigungsweg." },
+          "idempotency_key": { "type": "string", "minLength": 1, "description": "Optional: eigener Wiederholungsschlüssel, falls du dieselbe Benachrichtigung versehentlich zweimal anlegen könntest - ohne Angabe wird intern automatisch dedupliziert." }
+        }
+      }
+    }
+  ]
+}

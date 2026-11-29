@@ -1,0 +1,16 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.image {
+  display: block;
+  height: 32px;
+  width: auto;
+}
+
+@media (max-width: 360px) {
+  .image {
+    height: 28px;
+  }
+}

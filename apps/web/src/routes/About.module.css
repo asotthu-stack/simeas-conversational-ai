@@ -1,0 +1,8 @@
+.profileImage {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-2);
+}

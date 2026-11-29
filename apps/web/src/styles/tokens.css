@@ -1,0 +1,88 @@
+/*
+ * SIMEAS Designsystem – Tokens
+ * Grundlage: Docs/SIMEAS-Konzept.md §11 (Branding), §19 (Responsive Voice Stage).
+ *
+ * Breakpoints sind als Dokumentation hier notiert (CSS-Variablen sind in
+ * Media-Query-Bedingungen nicht nutzbar) und werden in Komponenten-CSS als
+ * Literalwerte verwendet: Tablet ab 768px, Desktop-Mehrspaltigkeit ab 1200px.
+ * Dieselben Werte stehen als Zahlen in src/styles/breakpoints.ts für Tests
+ * und Skripte zur Verfügung.
+ *
+ * Kontrast-Check (WCAG-Relativluminanz, tatsächlich verwendete Kombinationen):
+ *   --color-text     auf --color-bg        17.6:1
+ *   --color-text     auf --color-surface   16.0:1
+ *   --color-text     auf --color-surface-2 14.3:1
+ *   --color-text-2   auf --color-bg         9.2:1
+ *   --color-text-2   auf --color-surface    8.3:1
+ *   --color-text-2   auf --color-surface-2  7.4:1
+ *   --color-accent   auf --color-bg (Text) 10.9:1
+ *   --color-accent-2 auf --color-bg (Text)  7.5:1
+ * Akzentflächen (Button primary, Badges) erhalten wie im Konzept gefordert
+ * dunkle Schrift (--color-on-accent), nicht helle:
+ *   --color-on-accent auf --color-accent   10.9:1
+ *   --color-on-accent auf --color-accent-2  7.5:1
+ *   --color-on-accent auf --color-ok       10.7:1
+ *   --color-on-accent auf --color-warn     11.2:1
+ *   --color-on-accent auf --color-err       7.2:1
+ * Heller Text auf --color-err liegt dagegen nur bei 2.4:1 und wird deshalb
+ * nirgends verwendet (siehe Badge-Komponente: immer dunkle Schrift + Symbol).
+ * Alle Werte ≥ 4.5:1 für Fließtext (Abnahmekriterium E2-01).
+ */
+
+:root {
+  /* Farben (Konzept §11) */
+  --color-bg: #0b1017;
+  --color-surface: #121b26;
+  --color-surface-2: #192534;
+  --color-text: #f3f6fa;
+  --color-text-2: #a8b5c6;
+  --color-accent: #43d9c5;
+  --color-accent-2: #8b9cff;
+  --color-ok: #57d99b;
+  --color-warn: #f2be63;
+  --color-err: #f17c86;
+  --color-on-accent: #0b1017;
+  --color-border: #24334a;
+
+  /* Abstände (4-8-12-16-24-32-48-64) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Radien */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+
+  /* Schatten / Glow (sparsam) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --glow-accent: 0 0 32px rgba(67, 217, 197, 0.18);
+
+  /* Typografie */
+  --font-heading: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --line-height-heading: 1.15;
+  --line-height-body: 1.6;
+
+  /* Fluide Typo-Skala mit clamp() */
+  --text-small: 0.875rem;
+  --text-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --text-h3: clamp(1.25rem, 1.15rem + 0.5vw, 1.625rem);
+  --text-h2: clamp(1.625rem, 1.4rem + 1.2vw, 2.375rem);
+  --text-h1: clamp(2.25rem, 1.85rem + 2vw, 3.5rem);
+
+  /* Touch-Ziele (Konzept §19.5) */
+  --touch-target-min: 44px;
+
+  /* Übergänge (sparsam, respektiert prefers-reduced-motion global) */
+  --transition-fast: 120ms ease;
+  --transition-medium: 240ms ease;
+}

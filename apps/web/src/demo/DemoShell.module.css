@@ -1,0 +1,129 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.topGroup {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.heading {
+  margin-bottom: var(--space-2);
+}
+
+.devSwitcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border: 1px dashed var(--color-accent-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-small);
+}
+
+.devSwitcher select {
+  min-height: var(--touch-target-min);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.content {
+  flex: 1 1 auto;
+  padding-bottom: calc(148px + env(safe-area-inset-bottom));
+}
+
+.placeholder {
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-2);
+  text-align: center;
+}
+
+.mobileBottomGroup {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.footer {
+  display: none;
+}
+
+.desktopControlbar {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(280px, 25%) 1fr;
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "topGroup tabs"
+      "topGroup content"
+      "footer footer";
+    align-items: start;
+    gap: 0 var(--space-4);
+    padding: var(--space-5);
+  }
+
+  /* Spannt beide oberen Zeilen der linken Spalte (siehe grid-template-areas), damit die
+     Zeilenhöhe von Tabs/Inhalt (rechte Spalte) nicht an die Höhe dieses Panels gekoppelt ist. */
+  .topGroup {
+    grid-area: topGroup;
+    padding: 0;
+  }
+
+  .desktopControlbar {
+    display: block;
+    position: sticky;
+    top: var(--space-4);
+    margin-top: var(--space-4);
+  }
+
+  .content {
+    grid-area: content;
+    padding-bottom: 0;
+  }
+
+  .mobileBottomGroup {
+    position: static;
+    display: contents;
+    border-top: none;
+    padding-bottom: 0;
+  }
+
+  .tabsWrap {
+    grid-area: tabs;
+  }
+
+  /* Mobile Steuerleiste ist am Desktop durch .desktopControlbar oben im linken Panel ersetzt. */
+  .controlbarWrap {
+    display: none;
+  }
+
+  .footer {
+    display: block;
+    grid-area: footer;
+    padding-top: var(--space-4);
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .footerHeading {
+    margin-bottom: var(--space-3);
+  }
+}
